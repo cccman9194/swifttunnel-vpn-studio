@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SwiftTunnel VPN Studio</title>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-main: #0B0F17;
+    --bg-rail: #101623;
+    --bg-card: #151D2E;
+    --bg-card-2: #1A2438;
+    --bg-input: #0F1522;
+    --bg-hover: rgba(255, 255, 255, 0.055);
+    --bg-active: rgba(16, 185, 129, 0.14);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --text-1: #F1F5F9;
+    --text-2: #94A3B8;
+    --text-3: #64748B;
+    --accent: #10B981;
+    --accent-2: #34D399;
+    --accent-soft: rgba(16, 185, 129, 0.15);
+    --cyan: #38BDF8;
+    --cyan-soft: rgba(56, 189, 248, 0.14);
+    --amber: #F59E0B;
+    --danger: #EF4444;
+    --danger-soft: rgba(239, 68, 68, 0.15);
+    --code-bg: #080B12;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --radius: 14px;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg-main: #F5F7FB;
+    --bg-rail: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-card-2: #F1F5F9;
+    --bg-input: #F1F5F9;
+    --bg-hover: rgba(15, 23, 42, 0.045);
+    --bg-active: rgba(16, 185, 129, 0.12);
+    --border: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text-1: #0F172A;
+    --text-2: #475569;
+    --text-3: #64748B;
+    --accent: #059669;
+    --accent-2: #10B981;
+    --accent-soft: rgba(5, 150, 105, 0.12);
+    --cyan: #0284C7;
+    --cyan-soft: rgba(2, 132, 199, 0.12);
+    --code-bg: #0F172A;
+    --shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%; overflow: hidden;
+    background: var(--bg-main); color: var(--text-1);
+    font-family: "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif;
+    font-size: 13.5px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+
+  .app { display: flex; height: 100vh; width: 100vw; }
+
+  /* ===== LEFT RAIL ===== */
+  .rail {
+    width: 248px; min-width: 248px;
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 16px 12px 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 11px;
+    padding: 4px 6px 16px; border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .brand-shield {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: linear-gradient(135deg, #065F46, #10B981);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; flex-shrink: 0;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+  }
+  .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-sub { font-size: 11px; color: var(--text-3); }
+
+  .nav-group-label {
+    font-size: 10.5px; font-weight: 700; color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 10px 10px 4px;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; border: none; background: transparent;
+    color: var(--text-2); font-family: inherit; font-size: 13.5px; font-weight: 600;
+    padding: 9px 11px; margin: 2px 0; border-radius: 10px;
+    cursor: pointer; transition: all .14s; text-align: left;
+  }
+  .nav-btn:hover { background: var(--bg-hover); color: var(--text-1); }
+  .nav-btn.active { background: var(--bg-active); color: var(--accent-2); }
+  .nav-btn svg { width: 17px; height: 17px; stroke-width: 1.9; flex-shrink: 0; }
+  .nav-pill {
+    margin-left: auto; font-size: 10.5px; font-weight: 700;
+    padding: 1px 7px; border-radius: 99px;
+    background: var(--bg-hover); color: var(--text-2);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .nav-btn.active .nav-pill { background: var(--accent-soft); color: var(--accent-2); }
+
+  .rail-status-card {
+    margin-top: auto;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .status-line { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+  .dot.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .dot.busy { background: var(--amber); animation: pulse 1s infinite; }
+  .dot.err { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  .rail-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+
+  /* ===== MAIN ===== */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    height: 56px; min-height: 56px; padding: 0 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--bg-main);
+  }
+  .top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .top-title { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+  .busy-banner {
+    display: none; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--amber); background: rgba(245,158,11,0.12);
+    padding: 4px 11px; border-radius: 99px; font-weight: 600;
+  }
+  .busy-banner.show { display: inline-flex; }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 34px; padding: 0 13px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: var(--bg-card);
+    color: var(--text-1); font-family: inherit; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-card-2); border-color: var(--accent); }
+  .btn.primary {
+    background: linear-gradient(135deg, #059669, #10B981);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(239,68,68,0.35); }
+  .btn.danger:hover { background: var(--danger); color: #fff; }
+  .btn.cyan { background: var(--cyan-soft); color: var(--cyan); border-color: rgba(56,189,248,0.35); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 7px; }
+  .btn svg { width: 15px; height: 15px; }
+
+  .view { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px; }
+  .view.active { display: flex; flex-direction: column; gap: 16px; }
+  .view::-webkit-scrollbar { width: 6px; }
+  .view::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
+
+  /* ===== DASHBOARD HERO & GRID ===== */
+  .hero-grid {
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px;
+  }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; gap: 8px;
+  }
+  .card-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .card-sub { font-size: 11.5px; color: var(--text-3); }
+
+  .conn-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: radial-gradient(circle at 18% 20%, rgba(16,185,129,0.16), transparent 60%), var(--bg-card);
+  }
+  .conn-hero.connected {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: radial-gradient(circle at 18% 20%, rgba(16,185,129,0.25), transparent 65%), var(--bg-card);
+  }
+  .conn-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .conn-badge {
+    display: inline-flex; align-items: center; gap: 7px; width: fit-content;
+    font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
+    background: var(--bg-card-2); color: var(--text-2);
+  }
+  .conn-badge.on { background: var(--accent-soft); color: var(--accent-2); }
+  .conn-main-title { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+  .conn-meta-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--text-2); }
+  .conn-meta-row b { color: var(--text-1); font-weight: 700; }
+
+  .power-btn {
+    width: 82px; height: 82px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid rgba(16, 185, 129, 0.55);
+    background: linear-gradient(145deg, rgba(16,185,129,0.22), rgba(6,95,70,0.4));
+    color: var(--accent-2); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11px; font-weight: 800; transition: all .2s;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.22);
+  }
+  .power-btn:hover { transform: scale(1.05); box-shadow: 0 0 36px rgba(16, 185, 129, 0.42); }
+  .power-btn.on {
+    border-color: var(--danger);
+    background: linear-gradient(145deg, rgba(239,68,68,0.22), rgba(127,29,29,0.4));
+    color: #FCA5A5; box-shadow: 0 0 28px rgba(239, 68, 68, 0.25);
+  }
+  .power-btn svg { width: 26px; height: 26px; stroke-width: 2.3; }
+
+  /* Traffic Canvas */
+  .traffic-nums { display: flex; gap: 16px; margin-bottom: 8px; }
+  .t-stat { flex: 1; background: var(--bg-card-2); border-radius: 10px; padding: 8px 11px; }
+  .t-lbl { font-size: 11px; color: var(--text-3); }
+  .t-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .t-val.down { color: var(--accent-2); }
+  .t-val.up { color: var(--cyan); }
+  #trafficCanvas { width: 100%; height: 68px; display: block; border-radius: 8px; background: var(--bg-input); }
+
+  /* Interactive World Map + Server Split */
+  .vpn-workspace {
+    display: grid; grid-template-columns: 300px 1fr; gap: 16px;
+    flex: 1; min-height: 360px;
+  }
+  .country-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .search-box {
+    width: 100%; padding: 8px 11px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: var(--bg-input);
+    color: var(--text-1); font-family: inherit; font-size: 13px; outline: none;
+    margin-bottom: 10px;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .country-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+  .country-list::-webkit-scrollbar { width: 4px; }
+  .country-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .c-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 9px; cursor: pointer;
+    transition: background .12s;
+  }
+  .c-row:hover { background: var(--bg-hover); }
+  .c-row.active { background: var(--bg-active); color: var(--accent-2); font-weight: 700; }
+  .c-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .cc-tag {
+    font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    background: var(--bg-card-2); color: var(--text-2); min-width: 28px; text-align: center;
+  }
+  .c-row.active .cc-tag { background: var(--accent); color: #fff; }
+  .c-speed { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .server-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .server-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .proto-seg {
+    display: inline-flex; background: var(--bg-input); padding: 3px; border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+  .proto-seg button {
+    border: none; background: transparent; color: var(--text-2);
+    font-family: inherit; font-size: 11.5px; font-weight: 700;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .proto-seg button.on { background: var(--bg-card); color: var(--accent-2); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+
+  .server-table-wrap { flex: 1; overflow-y: auto; }
+  .server-table-wrap::-webkit-scrollbar { width: 5px; }
+  .server-table-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    position: sticky; top: 0; background: var(--bg-card);
+    text-align: left; font-size: 11px; font-weight: 700; color: var(--text-3);
+    padding: 7px 8px; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: var(--bg-hover); }
+
+  .speed-bar {
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-track { width: 46px; height: 5px; border-radius: 99px; background: var(--bg-card-2); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #10B981, #38BDF8); }
+  .ping-good { color: var(--accent-2); font-weight: 700; }
+  .ping-mid { color: var(--amber); font-weight: 700; }
+  .ping-bad { color: var(--danger); font-weight: 700; }
+  .star-btn { border: none; background: transparent; cursor: pointer; font-size: 15px; color: var(--text-3); }
+  .star-btn.on { color: #FBBF24; }
+
+  /* World Map Strip */
+  .map-box {
+    position: relative; height: 124px; border-radius: 12px;
+    background: radial-gradient(circle at 50% 50%, rgba(56,189,248,0.08), transparent 70%), var(--bg-input);
+    border: 1px solid var(--border); overflow: hidden; margin-bottom: 10px;
+  }
+  .map-box svg { width: 100%; height: 100%; display: block; }
+  .map-pin { cursor: pointer; transition: transform .15s; }
+  .map-pin:hover circle.core { r: 6; }
+
+  /* ===== FORM / CARDS / CODE ===== */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+  .field label { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
+  .field input, .field select, .field textarea {
+    padding: 8px 11px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: var(--bg-input);
+    color: var(--text-1); font-family: inherit; font-size: 13px; outline: none;
+  }
+  .field textarea { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+
+  .code-pre {
+    background: var(--code-bg); color: #E2E8F0;
+    border: 1px solid var(--border); border-radius: 11px;
+    padding: 13px 15px; font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11.8px; line-height: 1.55; white-space: pre-wrap;
+    overflow-y: auto; max-height: 360px; user-select: text;
+  }
+  .step-card {
+    background: var(--bg-card-2); border: 1px solid var(--border);
+    border-radius: 11px; padding: 11px 13px; display: flex; gap: 11px;
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    background: var(--accent-soft); color: var(--accent-2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+  }
+
+  .engine-card {
+    background: var(--bg-card-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .badge-ok { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-2); }
+  .badge-miss { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: rgba(245,158,11,0.16); color: var(--amber); }
+
+  .profile-card {
+    background: var(--bg-card-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 13px 15px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+
+  .log-console {
+    background: var(--code-bg); color: #CBD5E1;
+    border: 1px solid var(--border); border-radius: 11px;
+    padding: 12px; font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11.5px; line-height: 1.5; height: 220px; overflow-y: auto;
+    user-select: text; white-space: pre-wrap;
+  }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 13px; border-radius: 11px; background: var(--bg-card-2);
+    border: 1px solid var(--border);
+  }
+  .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 500;
+    background: var(--text-1); color: var(--bg-main);
+    padding: 10px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 700;
+    box-shadow: var(--shadow); opacity: 0; transform: translateY(10px);
+    transition: all .22s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .drop-mask {
+    display: none; position: fixed; inset: 14px; z-index: 400;
+    border-radius: 20px; border: 2px dashed var(--accent);
+    background: rgba(11, 15, 23, 0.84); backdrop-filter: blur(5px);
+    color: #fff; align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+  .drop-mask.show { display: flex; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- LEFT NAVIGATION RAIL -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-shield">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M13 8l-4 5h4l-1 4 4-5h-4l1-4z" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">SwiftTunnel</div>
+        <div class="brand-sub">All-in-One Free VPN</div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">VPN 터널 모드</div>
+    <button class="nav-btn active" id="navDash" onclick="switchView('viewDash', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>글로벌 국가 VPN</span>
+      <span class="nav-pill" id="pillServerCount">0</span>
+    </button>
+    <button class="nav-btn" id="navWarp" onclick="switchView('viewWarp', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>초고속 WARP</span>
+      <span class="nav-pill" id="pillWarpState">무제한</span>
+    </button>
+    <button class="nav-btn" id="navProfiles" onclick="switchView('viewProfiles', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>개인 고속 전용선</span>
+      <span class="nav-pill" id="pillProfileCount">0</span>
+    </button>
+
+    <div class="nav-group-label" style="margin-top:6px;">구축 · 보안 · 엔진</div>
+    <button class="nav-btn" id="navSelfHost" onclick="switchView('viewSelfHost', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+      <span>10TB 무료 서버 구축</span>
+    </button>
+    <button class="nav-btn" id="navSecurity" onclick="switchView('viewSecurity', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      <span>보안 진단 · 엔진</span>
+    </button>
+
+    <div class="rail-status-card">
+      <div class="status-line">
+        <span class="dot" id="railDot"></span>
+        <span id="railStatusText">보호 대기 중</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-2);" id="railIpText">IP 조회 중...</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-3);">
+        <span id="railAdminBadge">권한 확인 중</span>
+        <span id="railElapsed">00:00:00</span>
+      </div>
+    </div>
+
+    <div class="rail-footer">
+      <button class="btn sm" onclick="toggleTheme()" id="themeToggleBtn">라이트</button>
+      <button class="btn sm" id="adminBtn" onclick="restartAsAdmin()" title="OpenVPN·WireGuard·Kill Switch용 관리자 권한 승격">관리자 승격</button>
+    </div>
+  </aside>
+
+  <!-- RIGHT MAIN AREA -->
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <span class="top-title" id="topViewTitle">글로벌 고속 국가 VPN</span>
+        <span class="busy-banner" id="busyBanner">
+          <span class="dot busy"></span>
+          <span id="busyBannerText">작업 중...</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" onclick="runAuditAndOpen()">IP/DNS 누수 검사</button>
+        <button class="btn primary" id="topQuickBtn" onclick="onQuickOrDisconnect()">빠른 최적 연결</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: GLOBAL VPNGATE DASHBOARD -->
+    <section class="view active" id="viewDash">
+      <div class="hero-grid">
+        <div class="card conn-hero" id="connHeroCard">
+          <div class="conn-left">
+            <span class="conn-badge" id="heroBadge"><span class="dot" id="heroDot"></span><span id="heroBadgeText">연결되지 않음</span></span>
+            <div class="conn-main-title" id="heroTitle">빠른 연결로 즉시 암호화하세요</div>
+            <div class="conn-meta-row">
+              <span>공인 IP: <b id="heroIp">조회 중...</b></span>
+              <span>위치: <b id="heroLoc">-</b></span>
+              <span>프로토콜: <b id="heroProto">대기</b></span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-3);" id="heroIsp">ISP 정보 확인 중...</div>
+          </div>
+          <button class="power-btn" id="heroPowerBtn" onclick="onQuickOrDisconnect()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            <span id="heroPowerLabel">연결</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div class="card-title">실시간 트래픽 속도</div>
+            <span class="card-sub" id="sessionTotals">수신 0 MB · 송신 0 MB</span>
+          </div>
+          <div class="traffic-nums">
+            <div class="t-stat">
+              <div class="t-lbl">다운로드 (DOWN)</div>
+              <div class="t-val down" id="valDown">0.00 Mbps</div>
+            </div>
+            <div class="t-stat">
+              <div class="t-lbl">업로드 (UP)</div>
+              <div class="t-val up" id="valUp">0.00 Mbps</div>
+            </div>
+          </div>
+          <canvas id="trafficCanvas" width="420" height="68"></canvas>
+        </div>
+      </div>
+
+      <div class="vpn-workspace">
+        <!-- Country Selector -->
+        <div class="card country-panel">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div class="card-title">국가 선택</div>
+            <span class="card-sub" id="countryTotalLbl">0개국</span>
+          </div>
+          <input class="search-box" id="serverSearch" placeholder="국가, 도시, 호스트명 검색..." oninput="renderServerTable()" />
+          <div class="country-list" id="countryList"></div>
+        </div>
+
+        <!-- World Map + Server Table -->
+        <div class="card server-panel">
+          <div class="map-box" id="worldMapBox">
+            <svg viewBox="0 0 720 190" id="worldMapSvg">
+              <!-- Subtle latitude/longitude grid -->
+              <g stroke="rgba(148,163,184,0.12)" stroke-width="0.7">
+                <line x1="0" y1="47" x2="720" y2="47"/><line x1="0" y1="95" x2="720" y2="95"/><line x1="0" y1="142" x2="720" y2="142"/>
+                <line x1="120" y1="0" x2="120" y2="190"/><line x1="240" y1="0" x2="240" y2="190"/><line x1="360" y1="0" x2="360" y2="190"/>
+                <line x1="480" y1="0" x2="480" y2="190"/><line x1="600" y1="0" x2="600" y2="190"/>
+              </g>
+              <!-- Minimalist Continent Silhouettes -->
+              <g fill="rgba(148,163,184,0.14)" stroke="rgba(148,163,184,0.2)" stroke-width="0.6">
+                <path d="M55,35 L145,25 L195,55 L175,92 L135,105 L105,82 L70,68 Z"/> <!-- N. America -->
+                <path d="M165,112 L215,118 L230,155 L200,182 L178,162 Z"/> <!-- S. America -->
+                <path d="M315,28 L398,25 L415,62 L352,70 L322,58 Z"/> <!-- Europe -->
+                <path d="M322,78 L398,75 L418,125 L382,168 L345,155 L328,112 Z"/> <!-- Africa -->
+                <path d="M405,24 L595,22 L622,72 L575,110 L495,108 L435,88 L412,62 Z"/> <!-- Asia -->
+                <path d="M565,126 L638,128 L648,165 L588,168 Z"/> <!-- Oceania -->
+              </g>
+              <g id="mapPinsLayer"></g>
+            </svg>
+          </div>
+
+          <div class="server-toolbar">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="proto-seg" title="연결에 사용할 터널 프로토콜">
+                <button class="on" id="protoAuto" onclick="setProto('auto', this)">자동 (권장)</button>
+                <button id="protoOvpn" onclick="setProto('openvpn', this)">OpenVPN</button>
+                <button id="protoL2tp" onclick="setProto('l2tp', this)">내장 L2TP</button>
+              </div>
+              <button class="btn sm" onclick="toggleFavOnly()" id="favOnlyBtn">★ 즐겨찾기</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="btn sm cyan" onclick="runBenchmark()" title="현재 PC에서 상위 고속 서버의 실제 핑(RTT) 측정">⚡ 핑/속도 실측</button>
+              <button class="btn sm" onclick="refreshServers()">새로고침</button>
+            </div>
+          </div>
+
+          <div class="server-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:28px;"></th>
+                  <th>국가 / 서버</th>
+                  <th>회선 속도</th>
+                  <th>핑(RTT)</th>
+                  <th>점수</th>
+                  <th>프로토콜</th>
+                  <th style="text-align:right;">연결</th>
+                </tr>
+              </thead>
+              <tbody id="serverTableBody"><tr><td colspan="7" style="text-align:center;padding:34px;color:var(--text-3);">전 세계 고속 공개 서버 목록을 불러오는 중입니다...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CLOUDFLARE WARP UNLIMITED -->
+    <section class="view" id="viewWarp">
+      <div class="card conn-hero" style="padding:26px;">
+        <div class="conn-left" style="max-width:640px;">
+          <span class="conn-badge on">100% 공식 무료 · 속도/데이터 용량 무제한</span>
+          <div class="conn-main-title">Cloudflare 1.1.1.1 WARP 초고속 터널</div>
+          <p style="color:var(--text-2);font-size:13.5px;line-height:1.65;">
+            국가 변경이 필요 없고 <b>ISP 최대 회선 속도에 가까운 무제한 암호화 보안 터널</b>이 필요할 때 최적입니다.
+            전 세계 300+ Cloudflare 엣지 네트워크와 최신 WireGuard 프로토콜을 공식 무료로 이용합니다.
+          </p>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <button class="btn primary" onclick="connectWarp()">⚡ WARP 무제한 터널 연결</button>
+            <button class="btn danger" onclick="disconnectVpn()">연결 해제</button>
+            <button class="btn" id="btnInstallWarpQuick" onclick="installEngine('warp')" style="display:none;">Cloudflare WARP 1클릭 설치</button>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11.5px;color:var(--text-3);margin-bottom:4px;">엔진 설치 상태</div>
+          <div id="warpEngineStatusBadge"></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px;">무제한 대역폭</div>
+          <div style="font-size:12.5px;color:var(--text-2);">월간 트래픽 제한이나 속도 쓰로틀링 없이 스트리밍·대용량 다운로드·원격 작업 가능.</div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px;">WireGuard 차세대 암호화</div>
+          <div style="font-size:12.5px;color:var(--text-2);">구형 프로토콜 대비 지연시간이 극도로 낮고 모바일/공용 Wi-Fi 전환 시에도 끊김이 적습니다.</div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px;">관리자 권한 불필요</div>
+          <div style="font-size:12.5px;color:var(--text-2);">Cloudflare 공식 백그라운드 서비스를 제어하므로 일반 사용자 권한에서도 즉시 연결됩니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: CUSTOM WIREGUARD / OPENVPN PROFILES HUB -->
+    <section class="view" id="viewProfiles">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">등록된 개인 고속 전용선</div>
+              <div class="card-sub">WireGuard(.conf) / OpenVPN(.ovpn) 파일을 이 창으로 드래그&드롭해도 즉시 등록됩니다</div>
+            </div>
+            <button class="btn primary sm" onclick="pickProfile()">+ 파일 가져오기</button>
+          </div>
+          <div id="profileList" style="display:flex;flex-direction:column;gap:9px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">설정 텍스트로 즉시 등록</div>
+              <div class="card-sub">Oracle Cloud 개인 서버 또는 공식 무료 ProtonVPN Free 등에서 받은 설정을 바로 붙여넣기</div>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="field">
+              <label>프로파일 이름</label>
+              <input id="profName" placeholder="예: 내 오라클 도쿄 1Gbps" />
+            </div>
+            <div class="field">
+              <label>프로토콜 종류</label>
+              <select id="profKind">
+                <option value="wireguard">WireGuard (.conf · 초고속 권장)</option>
+                <option value="openvpn">OpenVPN (.ovpn)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>설정 내용 붙여넣기 ([Interface] ... 또는 client / remote ...)</label>
+            <textarea id="profText" rows="9" placeholder="[Interface]&#10;PrivateKey = ...&#10;Address = 10.66.66.2/32&#10;DNS = 1.1.1.1&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = 1.2.3.4:51820&#10;AllowedIPs = 0.0.0.0/0"></textarea>
+          </div>
+          <button class="btn primary" style="width:100%;" onclick="submitProfileText()">프로파일 저장 및 목록에 추가</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ORACLE CLOUD ALWAYS FREE 10TB SELF-HOST WIZARD -->
+    <section class="view" id="viewSelfHost">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">평생 무료 월 10TB · 1Gbps급 나만의 WireGuard 서버 자동 구축 위자드</div>
+            <div class="card-sub">Oracle Cloud Always Free (서울/도쿄/미국/유럽 선택 가능 · 타인 공유 없는 단독 초고속 회선)</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn sm" onclick="copySelfHostScript()">스크립트 복사</button>
+            <button class="btn primary sm" onclick="saveSelfHostScript()">.sh 파일로 저장</button>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="field" style="margin:0;">
+            <label>UDP 포트 (기본 51820)</label>
+            <input id="shPort" type="number" value="51820" onchange="rebuildSelfHost()" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label>DNS 서버 선택</label>
+            <select id="shDns" onchange="rebuildSelfHost()">
+              <option value="1.1.1.1, 1.0.0.1">Cloudflare 초고속 DNS (1.1.1.1)</option>
+              <option value="94.140.14.14, 94.140.15.15">AdGuard 광고차단 DNS (94.140.14.14)</option>
+              <option value="8.8.8.8, 8.8.4.4">Google Public DNS (8.8.8.8)</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>클라이언트 이름</label>
+            <input id="shClient" value="SwiftTunnel-PC" onchange="rebuildSelfHost()" />
+          </div>
+        </div>
+        <div class="toggle-row" style="margin-bottom:12px;">
+          <div>
+            <div style="font-weight:700;font-size:12.5px;">TCP BBR 초고속 혼잡제어 자동 활성화 (권장)</div>
+            <div style="font-size:11.5px;color:var(--text-3);">해외 장거리 회선(필리핀↔한국/일본/미국)에서 체감 속도를 대폭 향상시킵니다</div>
+          </div>
+          <input type="checkbox" id="shBbr" checked onchange="rebuildSelfHost()" />
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div style="font-size:12px;font-weight:800;margin-bottom:8px;color:var(--accent-2);">4단계 초간단 구축 가이드</div>
+            <div id="selfHostSteps" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:800;margin-bottom:8px;color:var(--cyan);">서버에서 1회 실행할 자동 설치 스크립트 (setup_swifttunnel_wg.sh)</div>
+            <pre class="code-pre" id="selfHostCode"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: SECURITY AUDIT, KILL SWITCH, ENGINES & LOGS -->
+    <section class="view" id="viewSecurity">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">IP / DNS 누수 자가 진단</div>
+            <button class="btn sm cyan" onclick="runAudit()">지금 진단 실행</button>
+          </div>
+          <div id="auditBox" style="font-size:12.5px;color:var(--text-2);line-height:1.7;">
+            '지금 진단 실행' 버튼을 누르면 현재 공인 IP 마스킹 여부, 활성 VPN 가상 어댑터(Wintun/WireGuard/WARP), DNS 누수 여부를 즉시 검사합니다.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">보안 보호 및 앱 설정</div>
+            <button class="btn sm" onclick="openDataDir()">데이터 폴더</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div class="toggle-row">
+              <div>
+                <div style="font-weight:700;font-size:12.5px;">Kill Switch (비정상 단절 시 누수 차단)</div>
+                <div style="font-size:11.5px;color:var(--text-3);">OpenVPN/WireGuard가 예기치 않게 끊길 때 방화벽으로 일반 IP 노출 방지 (종료 시 자동 복구)</div>
+              </div>
+              <input type="checkbox" id="prefKillSwitch" onchange="saveAppPrefs()" />
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div style="font-weight:700;font-size:12.5px;">창 닫기 시 시스템 트레이로 최소화</div>
+                <div style="font-size:11.5px;color:var(--text-3);">VPN 연결을 유지한 채 작업표시줄 트레이에서 조용히 실행</div>
+              </div>
+              <input type="checkbox" id="prefTray" checked onchange="saveAppPrefs()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">공식 오픈소스 · 벤더 VPN 엔진 설치 센터</div>
+            <div class="card-sub">모든 엔진은 Microsoft 공식 winget 저장소에서 100% 정품 바이너리로 자동 설치됩니다</div>
+          </div>
+          <button class="btn sm" onclick="refreshEngines()">설치 상태 다시 확인</button>
+        </div>
+        <div class="grid-3" id="engineCardsGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">실시간 터널 실행 로그</div>
+          <button class="btn sm" onclick="copyLogs()">로그 복사</button>
+        </div>
+        <div class="log-console" id="logConsole">SwiftTunnel VPN Studio 준비 완료.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="drop-mask" id="dropMask">
+  <div style="font-size:20px;font-weight:800;">여기에 .conf 또는 .ovpn 파일을 놓으세요</div>
+  <div style="font-size:13px;opacity:0.8;">개인 고속 WireGuard / OpenVPN 프로파일로 즉시 등록됩니다</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let vpn = null;
+const S = {
+  theme: 'dark',
+  prefs: {},
+  engines: {},
+  tunnel: { state: 'disconnected', elapsed_sec: 0 },
+  ipInfo: {},
+  servers: [],
+  countries: [],
+  selectedCountry: '',
+  favOnly: false,
+  proto: 'auto',
+  profiles: [],
+  logs: [],
+  downHistory: Array(48).fill(0),
+  upHistory: Array(48).fill(0),
+  selfhostScript: '',
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove('show'), 2800);
+}
+function fmtBytes(b) {
+  b = Number(b || 0);
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1024 * 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + ' MB';
+  return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+function fmtTime(sec) {
+  sec = Math.max(0, Number(sec || 0));
+  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+const VIEW_TITLES = {
+  viewDash: '글로벌 고속 국가 VPN (VPNGate)',
+  viewWarp: 'Cloudflare 1.1.1.1 WARP 무제한 초고속 터널',
+  viewProfiles: '개인 고속 전용선 (.conf / .ovpn)',
+  viewSelfHost: '평생 무료 월 10TB 개인 WireGuard 서버 구축',
+  viewSecurity: '보안 자가 진단 · 공식 엔진 센터 · 로그',
+};
+function switchView(id, btnEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  document.getElementById('topViewTitle').textContent = VIEW_TITLES[id] || 'SwiftTunnel';
+}
+
+function setTheme(t) {
+  S.theme = t === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', S.theme);
+  document.getElementById('themeToggleBtn').textContent = S.theme === 'dark' ? '라이트' : '다크';
+}
+function toggleTheme() {
+  const next = S.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  if (vpn) vpn.setTheme(next);
+}
+
+function renderTunnelState() {
+  const st = S.tunnel || {};
+  const isOn = st.state === 'connected';
+  const isBusy = st.state === 'connecting';
+  const isErr = st.state === 'error';
+
+  const hero = document.getElementById('connHeroCard');
+  hero.classList.toggle('connected', isOn);
+
+  const badge = document.getElementById('heroBadge');
+  badge.className = 'conn-badge' + (isOn ? ' on' : '');
+  const dotCls = isOn ? 'dot on' : (isBusy ? 'dot busy' : (isErr ? 'dot err' : 'dot'));
+  document.getElementById('heroDot').className = dotCls;
+  document.getElementById('railDot').className = dotCls;
+
+  const badgeTxt = isOn ? '암호화 보호 중' : (isBusy ? '터널 연결 중...' : (isErr ? '연결 오류' : '연결되지 않음'));
+  document.getElementById('heroBadgeText').textContent = badgeTxt;
+  document.getElementById('railStatusText').textContent = isOn ? (st.target_name || '보호 중') : badgeTxt;
+
+  document.getElementById('heroTitle').textContent = isOn
+    ? (st.target_name || '안전하게 연결되었습니다')
+    : (isBusy ? `${st.target_name || '고속 서버'}에 접속 중...` : '빠른 연결로 즉시 암호화하세요');
+  document.getElementById('heroProto').textContent = st.target_proto || (S.proto === 'l2tp' ? '내장 L2TP' : 'OpenVPN / 자동');
+
+  const pbtn = document.getElementById('heroPowerBtn');
+  pbtn.classList.toggle('on', isOn || isBusy);
+  document.getElementById('heroPowerLabel').textContent = isOn ? '해제' : (isBusy ? '취소' : '연결');
+
+  const topBtn = document.getElementById('topQuickBtn');
+  topBtn.textContent = isOn ? 'VPN 연결 해제' : (isBusy ? '연결 취소' : '빠른 최적 연결');
+  topBtn.className = isOn ? 'btn danger' : 'btn primary';
+
+  document.getElementById('railAdminBadge').textContent = st.is_admin ? '관리자 권한 ✓' : '일반 권한';
+  const adminBtn = document.getElementById('adminBtn');
+  if (adminBtn) adminBtn.style.display = st.is_admin ? 'none' : 'inline-flex';
+}
+
+function renderIpInfo() {
+  const ip = S.ipInfo || {};
+  const ipStr = ip.ip || '조회 중...';
+  const loc = [ip.country, ip.city].filter(Boolean).join(', ') || '-';
+  document.getElementById('heroIp').textContent = ipStr + (ip.ip_masked ? ' (보호됨)' : '');
+  document.getElementById('heroLoc').textContent = loc;
+  document.getElementById('heroIsp').textContent = ip.isp ? `회선(ISP): ${ip.isp}` : '';
+  document.getElementById('railIpText').textContent = `${ipStr} · ${ip.country_code || '--'}`;
+}
+
+function drawTrafficChart() {
+  const canvas = document.getElementById('trafficCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const maxV = Math.max(2.0, ...S.downHistory, ...S.upHistory);
+  const drawSeries = (arr, stroke, fill) => {
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = (i / (arr.length - 1)) * W;
+      const y = H - 6 - (v / maxV) * (H - 14);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  drawSeries(S.downHistory, '#34D399', 'rgba(16, 185, 129, 0.16)');
+  drawSeries(S.upHistory, '#38BDF8', 'rgba(56, 189, 248, 0.12)');
+}
+
+function renderWorldMap() {
+  const layer = document.getElementById('mapPinsLayer');
+  if (!layer) return;
+  const activeCountry = S.tunnel.state === 'connected' ? S.tunnel.target_country : '';
+  layer.innerHTML = (S.countries || []).slice(0, 26).map(c => {
+    const x = ((c.lon + 180) / 360) * 720;
+    const y = ((90 - c.lat) / 180) * 190;
+    const isSel = S.selectedCountry === c.code;
+    const isAct = activeCountry === c.code;
+    const color = isAct ? '#34D399' : (isSel ? '#38BDF8' : '#10B981');
+    return `<g class="map-pin" onclick="selectCountry('${esc(c.code)}')">
+      <title>${esc(c.name_ko)} (${c.count}개 서버 · 최고 ${c.best_speed_mbps} Mbps)</title>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isAct || isSel ? 11 : 7}" fill="${color}" opacity="0.22"/>
+      <circle class="core" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isAct || isSel ? 4.8 : 3.4}" fill="${color}" stroke="#0B0F17" stroke-width="1.2"/>
+    </g>`;
+  }).join('');
+}
+
+function renderCountries() {
+  const el = document.getElementById('countryList');
+  document.getElementById('countryTotalLbl').textContent = `${S.countries.length}개국`;
+  document.getElementById('pillServerCount').textContent = S.servers.length;
+  const allActive = !S.selectedCountry;
+  let html = `<div class="c-row ${allActive ? 'active' : ''}" onclick="selectCountry('')">
+    <div class="c-left"><span class="cc-tag">ALL</span><span>전체 고속 서버</span></div>
+    <span class="c-speed">${S.servers.length}</span>
+  </div>`;
+  html += S.countries.map(c => {
+    const act = S.selectedCountry === c.code;
+    return `<div class="c-row ${act ? 'active' : ''}" onclick="selectCountry('${esc(c.code)}')">
+      <div class="c-left"><span class="cc-tag">${esc(c.code)}</span><span>${esc(c.name_ko)}</span></div>
+      <span class="c-speed">${c.best_speed_mbps}M · ${c.count}</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = html;
+  renderWorldMap();
+}
+
+function selectCountry(code) {
+  S.selectedCountry = code;
+  renderCountries();
+  renderServerTable();
+}
+
+function setProto(p, btn) {
+  S.proto = p;
+  document.querySelectorAll('.proto-seg button').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+}
+
+function toggleFavOnly() {
+  S.favOnly = !S.favOnly;
+  const b = document.getElementById('favOnlyBtn');
+  b.classList.toggle('cyan', S.favOnly);
+  renderServerTable();
+}
+
+function renderServerTable() {
+  const tbody = document.getElementById('serverTableBody');
+  const q = (document.getElementById('serverSearch').value || '').trim().toLowerCase();
+  const list = S.servers.filter(s => {
+    if (S.selectedCountry && s.country_short !== S.selectedCountry) return false;
+    if (S.favOnly && !s.favorite) return false;
+    if (q) {
+      const hay = `${s.country_ko} ${s.country_long} ${s.country_short} ${s.hostname} ${s.ip}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-3);">표시할 서버가 없습니다. 새로고침하거나 필터를 해제해 주세요.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.slice(0, 80).map(s => {
+    const pct = Math.min(100, Math.round((s.speed_mbps / 350) * 100));
+    const ping = s.measured_ping_ms > 0 ? s.measured_ping_ms : s.ping_ms;
+    const pingTag = s.measured_ping_ms > 0 ? `${ping} ms (실측)` : `${ping} ms`;
+    const pingCls = ping <= 70 ? 'ping-good' : (ping <= 160 ? 'ping-mid' : 'ping-bad');
+    const isCur = S.tunnel.state === 'connected' && S.tunnel.target_ip === s.ip;
+    return `<tr>
+      <td><button class="star-btn ${s.favorite ? 'on' : ''}" onclick="toggleFav('${esc(s.id)}')">${s.favorite ? '★' : '☆'}</button></td>
+      <td>
+        <div style="font-weight:700;">${esc(s.country_ko)} <span style="font-size:11px;color:var(--text-3);">${esc(s.country_short)}</span></div>
+        <div style="font-size:11px;color:var(--text-3);">${esc(s.hostname)} · ${esc(s.ip)}</div>
+      </td>
+      <td>
+        <div class="speed-bar">
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+          <span>${s.speed_mbps} Mbps</span>
+        </div>
+      </td>
+      <td class="${pingCls}">${esc(pingTag)}</td>
+      <td style="font-weight:800;color:var(--cyan);">${s.quality_score}</td>
+      <td style="font-size:11.5px;color:var(--text-2);">${esc(s.proto.toUpperCase())}/${s.port}</td>
+      <td style="text-align:right;">
+        ${isCur
+          ? `<button class="btn sm danger" onclick="disconnectVpn()">해제</button>`
+          : `<button class="btn sm primary" onclick="connectServer('${esc(s.id)}')">연결</button>`}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderProfiles() {
+  const el = document.getElementById('profileList');
+  document.getElementById('pillProfileCount').textContent = S.profiles.length;
+  if (!S.profiles.length) {
+    el.innerHTML = `<div style="padding:30px;text-align:center;color:var(--text-3);border:1px dashed var(--border-strong);border-radius:12px;">
+      등록된 개인 프로파일이 없습니다.<br/>
+      <b>WireGuard(.conf)</b> 또는 <b>OpenVPN(.ovpn)</b> 파일을 끌어다 놓거나 오른쪽에서 바로 등록하세요.
+    </div>`;
+    return;
+  }
+  el.innerHTML = S.profiles.map(p => `
+    <div class="profile-card">
+      <div style="min-width:0;">
+        <div style="font-weight:800;font-size:13.5px;">${esc(p.name)} <span class="badge-ok" style="margin-left:5px;">${esc(p.kind.toUpperCase())}</span></div>
+        <div style="font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Endpoint: ${esc(p.endpoint || '설정 파일 내부')}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn sm primary" onclick="connectProfile('${esc(p.id)}')">연결</button>
+        <button class="btn sm danger" onclick="deleteProfile('${esc(p.id)}')">삭제</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderEngines() {
+  const e = S.engines || {};
+  const grid = document.getElementById('engineCardsGrid');
+  const keys = ['openvpn', 'wireguard', 'warp'];
+  grid.innerHTML = keys.map(k => {
+    const info = e[k] || {};
+    const ok = !!info.installed;
+    return `<div class="engine-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <strong style="font-size:13.5px;">${k.toUpperCase()}</strong>
+        <span class="${ok ? 'badge-ok' : 'badge-miss'}">${ok ? '설치됨 ✓' : '미설치'}</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-2);">${esc(info.label || '')}</div>
+      <div style="font-size:11px;color:var(--text-3);word-break:break-all;">${ok ? esc(info.path) : 'winget으로 1클릭 공식 설치 가능'}</div>
+      <div style="display:flex;gap:6px;margin-top:auto;">
+        ${ok
+          ? `<button class="btn sm" disabled style="opacity:0.65;">준비 완료</button>`
+          : `<button class="btn sm primary" onclick="installEngine('${k}')">1클릭 공식 설치</button>`}
+        ${info.official_url ? `<button class="btn sm" onclick="openUrl('${esc(info.official_url)}')">공식 사이트</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  // WARP 탭 상태 배지
+  const warpOk = !!(e.warp && e.warp.installed);
+  const wBadge = document.getElementById('warpEngineStatusBadge');
+  if (wBadge) wBadge.innerHTML = warpOk ? '<span class="badge-ok">Cloudflare WARP 설치됨 ✓</span>' : '<span class="badge-miss">Cloudflare WARP 미설치</span>';
+  const wBtn = document.getElementById('btnInstallWarpQuick');
+  if (wBtn) wBtn.style.display = warpOk ? 'none' : 'inline-flex';
+}
+
+function renderSelfHost(data) {
+  if (!data) return;
+  S.selfhostScript = data.script || '';
+  document.getElementById('selfHostCode').textContent = S.selfhostScript;
+  document.getElementById('selfHostSteps').innerHTML = (data.guide_steps || []).map(st => `
+    <div class="step-card">
+      <div class="step-num">${st.step}</div>
+      <div>
+        <div style="font-weight:700;font-size:12.5px;margin-bottom:3px;">${esc(st.title)}</div>
+        <div style="font-size:11.8px;color:var(--text-2);line-height:1.55;">${esc(st.desc)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function appendLog(line) {
+  S.logs.push(line);
+  if (S.logs.length > 260) S.logs = S.logs.slice(-220);
+  const el = document.getElementById('logConsole');
+  if (el) {
+    el.textContent = S.logs.join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+}
+
+/* ===== USER ACTIONS ===== */
+function onQuickOrDisconnect() {
+  if (!vpn) return;
+  if (S.tunnel.state === 'connected' || S.tunnel.state === 'connecting') {
+    vpn.disconnectVpn();
+  } else {
+    vpn.quickConnect(S.selectedCountry || '', S.proto);
+  }
+}
+function connectServer(id) { if (vpn) vpn.connectVpnGateServer(id, S.proto); }
+function disconnectVpn() { if (vpn) vpn.disconnectVpn(); }
+function toggleFav(id) { if (vpn) vpn.toggleFavoriteServer(id); }
+function refreshServers() { if (vpn) vpn.refreshVpnGateServers(true); }
+function runBenchmark() { if (vpn) vpn.benchmarkVpnGate(S.selectedCountry || ''); }
+function connectWarp() { if (vpn) vpn.connectWarp(); }
+function pickProfile() { if (vpn) vpn.pickAndImportProfile(); }
+function connectProfile(id) { if (vpn) vpn.connectCustomProfile(id); }
+function deleteProfile(id) { if (vpn) vpn.deleteCustomProfile(id); }
+function submitProfileText() {
+  if (!vpn) return;
+  const n = document.getElementById('profName').value.trim();
+  const k = document.getElementById('profKind').value;
+  const t = document.getElementById('profText').value.trim();
+  if (!t) { toast('설정 내용을 붙여넣어 주세요'); return; }
+  vpn.importProfileText(n || '개인 고속 VPN', k, t, '');
+  document.getElementById('profName').value = '';
+  document.getElementById('profText').value = '';
+}
+function rebuildSelfHost() {
+  if (!vpn) return;
+  const port = parseInt(document.getElementById('shPort').value || '51820', 10);
+  const dns = document.getElementById('shDns').value;
+  const client = document.getElementById('shClient').value.trim() || 'SwiftTunnel-PC';
+  const bbr = document.getElementById('shBbr').checked;
+  vpn.buildSelfHostScript(port, dns, client, bbr, raw => renderSelfHost(JSON.parse(raw)));
+}
+function copySelfHostScript() { if (vpn && S.selfhostScript) vpn.copyText(S.selfhostScript); }
+function saveSelfHostScript() { if (vpn && S.selfhostScript) vpn.saveSelfHostScript(S.selfhostScript); }
+function runAudit() { if (vpn) vpn.runSecurityAudit(); }
+function runAuditAndOpen() {
+  switchView('viewSecurity', document.getElementById('navSecurity'));
+  runAudit();
+}
+function refreshEngines() { if (vpn) vpn.refreshEngines(); }
+function installEngine(k) { if (vpn) vpn.installOfficialEngine(k); }
+function openUrl(u) { if (vpn) vpn.openExternalUrl(u); }
+function openDataDir() { if (vpn) vpn.openDataDir(); }
+function copyLogs() { if (vpn) vpn.copyText(S.logs.join('\n')); }
+function restartAsAdmin() { if (vpn) vpn.restartAsAdmin(); }
+function saveAppPrefs() {
+  if (!vpn) return;
+  vpn.savePrefs(JSON.stringify({
+    kill_switch: document.getElementById('prefKillSwitch').checked,
+    minimize_to_tray: document.getElementById('prefTray').checked,
+  }));
+}
+
+/* Drag & Drop */
+let dragCnt = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragCnt++; document.getElementById('dropMask').classList.add('show'); });
+window.addEventListener('dragleave', e => { e.preventDefault(); dragCnt = Math.max(0, dragCnt - 1); if (!dragCnt) document.getElementById('dropMask').classList.remove('show'); });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); dragCnt = 0; document.getElementById('dropMask').classList.remove('show'); });
+
+/* ===== QWEBCHANNEL INIT ===== */
+function bindBridge() {
+  if (typeof qt === 'undefined' || !qt.webChannelTransport) return;
+  new QWebChannel(qt.webChannelTransport, ch => {
+    vpn = ch.objects.vpn;
+
+    vpn.bootstrapReady.connect(raw => {
+      const d = JSON.parse(raw);
+      S.prefs = d.prefs || {};
+      S.engines = d.engines || {};
+      S.tunnel = d.tunnel || S.tunnel;
+      S.profiles = d.profiles || [];
+      S.logs = d.console_logs || [];
+      setTheme(S.prefs.effective_theme || 'dark');
+      document.getElementById('prefKillSwitch').checked = !!S.prefs.kill_switch;
+      document.getElementById('prefTray').checked = S.prefs.minimize_to_tray !== false;
+
+      renderTunnelState();
+      renderEngines();
+      renderProfiles();
+      renderSelfHost(d.selfhost_default);
+      if (S.logs.length) document.getElementById('logConsole').textContent = S.logs.join('\n');
+    });
+
+    vpn.serversUpdated.connect(raw => {
+      const d = JSON.parse(raw);
+      S.servers = d.servers || [];
+      S.countries = d.countries || [];
+      renderCountries();
+      renderServerTable();
+    });
+
+    vpn.tunnelStateChanged.connect(raw => {
+      S.tunnel = JSON.parse(raw);
+      renderTunnelState();
+      renderServerTable();
+      renderWorldMap();
+    });
+
+    vpn.ipInfoUpdated.connect(raw => {
+      S.ipInfo = JSON.parse(raw);
+      renderIpInfo();
+    });
+
+    vpn.trafficUpdated.connect(raw => {
+      const t = JSON.parse(raw);
+      document.getElementById('valDown').textContent = `${Number(t.down_mbps || 0).toFixed(2)} Mbps`;
+      document.getElementById('valUp').textContent = `${Number(t.up_mbps || 0).toFixed(2)} Mbps`;
+      document.getElementById('sessionTotals').textContent = `수신 ${fmtBytes(t.session_rx_bytes)} · 송신 ${fmtBytes(t.session_tx_bytes)}`;
+      document.getElementById('railElapsed').textContent = fmtTime(t.elapsed_sec || 0);
+      S.downHistory.push(Number(t.down_mbps || 0));
+      S.upHistory.push(Number(t.up_mbps || 0));
+      if (S.downHistory.length > 48) S.downHistory.shift();
+      if (S.upHistory.length > 48) S.upHistory.shift();
+      drawTrafficChart();
+    });
+
+    vpn.auditResultReady.connect(raw => {
+      const a = JSON.parse(raw);
+      const ip = a.ip_info || {};
+      const adapters = (a.vpn_adapters || []).map(x => `${x.name}${x.ipv4 ? ' (' + x.ipv4 + ')' : ''}`).join(', ') || '감지된 VPN 가상 어댑터 없음';
+      const dns = (a.dns_servers || []).join(', ') || '-';
+      document.getElementById('auditBox').innerHTML = `
+        <div><b>현재 공인 IP:</b> ${esc(ip.ip)} (${esc(ip.country)} ${esc(ip.city)}) · ${a.ip_masked ? '<span class="badge-ok">IP 변경 확인 ✓</span>' : '<span class="badge-miss">원본 IP 상태</span>'}</div>
+        <div><b>ISP:</b> ${esc(ip.isp || '-')}</div>
+        <div><b>활성 VPN 어댑터:</b> ${esc(adapters)}</div>
+        <div><b>DNS 서버:</b> ${esc(dns)} ${a.dns_leak_warning ? '<span class="badge-miss">ISP DNS 혼재 주의</span>' : '<span class="badge-ok">양호</span>'}</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:4px;">진단 시각: ${esc(a.checked_at)}</div>
+      `;
+    });
+
+    vpn.profilesUpdated.connect(raw => {
+      S.profiles = JSON.parse(raw) || [];
+      renderProfiles();
+    });
+
+    vpn.enginesUpdated.connect(raw => {
+      S.engines = JSON.parse(raw) || {};
+      renderEngines();
+    });
+
+    vpn.logAppended.connect(ln => appendLog(ln));
+
+    vpn.busyMessage.connect(msg => {
+      const b = document.getElementById('busyBanner');
+      if (msg) {
+        document.getElementById('busyBannerText').textContent = msg;
+        b.classList.add('show');
+      } else {
+        b.classList.remove('show');
+      }
+    });
+
+    vpn.toastMessage.connect(msg => toast(msg));
+
+    vpn.initApp();
+  });
+}
+
+window.addEventListener('DOMContentLoaded', bindBridge);
+</script>
+</body>
+</html>
